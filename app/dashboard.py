@@ -11,8 +11,13 @@ import plotly.graph_objects as go
 import streamlit as st
 
 OUT = Path(__file__).resolve().parents[1] / "outputs"
-COLORS = {"naive": "#9CA3AF", "ma4": "#6B7280", "seasonal_naive": "#D97706",
-          "ses": "#2563EB", "gbm": "#059669"}
+# Same palette as the static exhibits: one accent for the recommended method, greys for the rest.
+COLORS = {"gbm": "#2251FF", "ses": "#5B6770", "ma4": "#97A1AB", "naive": "#C9CFD5", "seasonal_naive": "#C9CFD5"}
+NAVY = "#051C2C"
+LAYOUT = dict(template="simple_white", font=dict(family="Arial, Helvetica, sans-serif", color=NAVY, size=13),
+              margin=dict(t=20, l=10, r=10), legend=dict(orientation="h", y=-0.2),
+              xaxis=dict(showline=True, linecolor="#C9CFD5", ticks=""),
+              yaxis=dict(showgrid=True, gridcolor="#E6E9ED", showline=False, ticks=""))
 
 st.set_page_config(page_title="Retail demand forecasting", layout="wide")
 
@@ -74,12 +79,13 @@ with tab1:
     picked = c2.multiselect("Methods", list(names), default=["gbm", "ma4"], format_func=names.get)
 
     h = hist[(hist["StockCode"] == code) & (hist["week"] >= fc["week"].min() - pd.Timedelta(weeks=39))]
-    fig = go.Figure(go.Scatter(x=h["week"], y=h["units"], name="Actual units", line=dict(color="black", width=2)))
+    fig = go.Figure(go.Scatter(x=h["week"], y=h["units"], name="Actual units", line=dict(color=NAVY, width=2.5)))
     f = fc[(fc["StockCode"] == code) & (fc["h"] == horizon)]
     for m in picked:
         g = f[f["model"] == m]
-        fig.add_scatter(x=g["week"], y=g["forecast"], name=names[m], line=dict(color=COLORS[m], dash="dash"))
-    fig.update_layout(height=420, yaxis_title="Units per week", margin=dict(t=20), legend=dict(orientation="h"))
+        fig.add_scatter(x=g["week"], y=g["forecast"], name=names[m],
+                        line=dict(color=COLORS[m], width=3 if m == "gbm" else 2, dash="solid" if m == "gbm" else "dot"))
+    fig.update_layout(**LAYOUT, height=420, yaxis_title="Units per week")
     st.plotly_chart(fig, use_container_width=True)
 
     rows = []
@@ -97,8 +103,10 @@ with tab2:
     st.dataframe(t.style.format({"WAPE": "{:.1%}", "Bias": "{:+.1%}"}), hide_index=True)
     fig = go.Figure()
     for m, g in acc_h.groupby("model"):
-        fig.add_scatter(x=g["h"], y=g["wape"] * 100, name=names[m], line=dict(color=COLORS[m]), mode="lines+markers")
-    fig.update_layout(height=380, xaxis_title="Weeks ahead", yaxis_title="WAPE (%)", margin=dict(t=20))
+        fig.add_scatter(x=g["h"], y=g["wape"] * 100, name=names[m], mode="lines+markers",
+                        line=dict(color=COLORS[m], width=3 if m == "gbm" else 2,
+                                  dash="dash" if m == "seasonal_naive" else "solid"))
+    fig.update_layout(**LAYOUT, height=380, xaxis_title="Weeks ahead", yaxis_title="WAPE (%)")
     st.plotly_chart(fig, use_container_width=True)
     st.caption("WAPE = total absolute error / total units sold. Bias above zero means over-forecasting.")
 
@@ -110,8 +118,8 @@ with tab3:
     for m, g in curves.groupby("model"):
         g = g.sort_values("service_target")
         fig.add_scatter(x=g["avg_stock_value_gbp"] / 1000, y=g["fill_rate"] * 100, name=names[m],
-                        mode="lines+markers", line=dict(color=COLORS[m]),
+                        mode="lines+markers", line=dict(color=COLORS[m], width=3 if m == "gbm" else 2,
+                                                        dash="dash" if m == "seasonal_naive" else "solid"),
                         text=[f"target {s:.1%}" for s in g["service_target"]])
-    fig.update_layout(height=420, xaxis_title="Average stock held (£ thousands)",
-                      yaxis_title="Fill rate (%)", margin=dict(t=20))
+    fig.update_layout(**LAYOUT, height=420, xaxis_title="Average stock held (£ thousands)", yaxis_title="Fill rate (%)")
     st.plotly_chart(fig, use_container_width=True)

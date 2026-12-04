@@ -45,7 +45,7 @@
 
 - Weekly sales of individual products are lumpy here because many customers are wholesalers. Roughly 50% error is normal at this level of detail.
 - Methods based on recent sales trail a rising season. Copying last year assumes the 2010 peak repeats, and it didn't.
-- The machine-learning model combines both: recent trend, plus the seasonal lift seen last year. In the model itself, week of year and last year's sales explain about 46% of the forecast.
+- The machine-learning model combines both: recent trend, plus the seasonal lift seen last year. Seasonal signals (week of year and last year's sales) explain about 56% of the model (Exhibit 5).
 
 ### 2.2 Removing that bias lets the business hold 16-22% less stock for the same service
 
