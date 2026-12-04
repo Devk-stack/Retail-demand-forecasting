@@ -7,6 +7,8 @@
 ![LightGBM](https://img.shields.io/badge/LightGBM-02569B?style=flat-square)
 ![Streamlit](https://img.shields.io/badge/Streamlit-FF4B4B?style=flat-square&logo=streamlit&logoColor=white)
 
+[![View live dashboard](https://img.shields.io/badge/View%20live%20dashboard-2251FF?style=for-the-badge&logo=streamlit&logoColor=white)](https://retail-demand-forecasting-x8vcy875ekpzzkqop9mptp.streamlit.app)
+
 ---
 
 ## Executive summary
@@ -136,6 +138,8 @@ The simulation is in `src/inventory.py`.
 
 <details>
 <summary><b>E. Run it yourself</b></summary>
+
+The dashboard is also live at https://retail-demand-forecasting-x8vcy875ekpzzkqop9mptp.streamlit.app
 
 ```bash
 pip install -r requirements.txt
