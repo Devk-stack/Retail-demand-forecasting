@@ -35,9 +35,17 @@ if not (OUT / "test_forecasts.csv.gz").exists():
 fc, hist, acc, acc_h, curves = load()
 names = acc.set_index("model")["model_name"].to_dict()
 
-st.title("Weekly demand forecasting and inventory planning")
-st.caption("200 best-selling products of a UK online gift retailer. Forecasts tested on "
-           "5 Sep - 4 Dec 2011 using only data available at the time.")
+st.title("Better demand forecasts could cut inventory by ~19% without hurting service")
+st.caption("Weekly demand forecasting and inventory planning · 200 best-selling products of a UK online "
+           "gift retailer · forecasts tested on 5 Sep - 4 Dec 2011 using only data available at the time")
+
+st.info(
+    "**Key takeaways**\n\n"
+    "1. Simple forecasting rules under-forecast the holiday ramp by 11%, so the business holds extra safety stock.\n"
+    "2. The machine-learning forecast removes most of that bias (-4%), so it needs 16-22% less stock at every fill rate.\n"
+    "3. No method hit the 95% service target, because safety stock was sized on calmer summer demand. "
+    "It should be sized by season."
+)
 
 # ---- headline numbers ----
 best = acc.sort_values("wape").iloc[0]
@@ -52,9 +60,10 @@ k3.metric("Avg stock at 95% target, LightGBM", f"£{c95.loc['gbm', 'avg_stock_va
           f"{(c95.loc['gbm', 'avg_stock_value_gbp'] - c95.loc['ma4', 'avg_stock_value_gbp']) / 1000:+,.0f}k GBP vs 4-week average",
           delta_color="inverse")
 
-tab1, tab2, tab3 = st.tabs(["Product view", "Accuracy", "Inventory"])
+tab3, tab2, tab1 = st.tabs(["Inventory impact", "Forecast accuracy", "Product drill-down"])
 
 with tab1:
+    st.subheader("Check any product: forecasts vs actual sales")
     labels = (hist.drop_duplicates("StockCode").set_index("StockCode")["description"].fillna("")
               .reindex(fc["StockCode"].unique()))
     options = [f"{code} - {desc.title()}" for code, desc in labels.items()]
@@ -83,6 +92,7 @@ with tab1:
         st.dataframe(pd.DataFrame(rows).style.format({"WAPE": "{:.1%}", "Bias": "{:+.1%}"}), hide_index=True)
 
 with tab2:
+    st.subheader("LightGBM is the most accurate method and the least biased")
     t = acc[["model_name", "wape", "bias"]].rename(columns={"model_name": "Method", "wape": "WAPE", "bias": "Bias"})
     st.dataframe(t.style.format({"WAPE": "{:.1%}", "Bias": "{:+.1%}"}), hide_index=True)
     fig = go.Figure()
@@ -93,6 +103,7 @@ with tab2:
     st.caption("WAPE = total absolute error / total units sold. Bias above zero means over-forecasting.")
 
 with tab3:
+    st.subheader("At every fill rate, LightGBM forecasts need 16-22% less stock than a moving average")
     st.write("Each method's forecasts drive the same weekly reorder rule. Moving along a line raises "
              "the service target from 80% to 99%. Lines further left reach the same fill rate with less stock.")
     fig = go.Figure()

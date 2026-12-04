@@ -20,6 +20,14 @@ CHARTS = OUT / "charts"
 N_PRODUCTS = 200
 TEST_WEEKS = 13      # 5 Sep - 4 Dec 2011, the run-up to Christmas
 VALID_WEEKS = 13     # quarter before that, used to size safety stock
+FEATURE_LABELS = {
+    "week_of_year": "Week of year", "ly_window": "Last year, same weeks", "ly_target": "Last year, same week",
+    "ly_origin": "Last year, at forecast date", "mean4": "Avg last 4 weeks", "mean8": "Avg last 8 weeks",
+    "mean26": "Avg last 26 weeks", "lag1": "Sales last week", "lag2": "Sales 2 weeks ago",
+    "lag3": "Sales 3 weeks ago", "lag4": "Sales 4 weeks ago", "std13": "Volatility, last 13 weeks",
+    "zero_share13": "Share of zero-sale weeks", "price_rel": "Price vs 26-week avg",
+    "price_change4": "Price change, last 4 weeks", "month": "Month", "h": "Weeks ahead",
+}
 COLORS = {"naive": "#9CA3AF", "ma4": "#6B7280", "seasonal_naive": "#D97706",
           "ses": "#2563EB", "gbm": "#059669"}
 
@@ -103,7 +111,7 @@ def make_charts(fc, by_model, by_h, curves, imp):
     for y, v in enumerate(s["wape"] * 100):
         ax.text(v + 0.5, y, f"{v:.1f}%", va="center")
     ax.set_xlabel("Forecast error (WAPE, %) - lower is better")
-    ax.set_title("Weekly forecast error, 200 products, Sep-Nov 2011")
+    ax.set_title("LightGBM is the most accurate method, narrowly ahead of exponential smoothing", fontsize=11, loc="left")
     fig.tight_layout(); fig.savefig(CHARTS / "accuracy_by_model.png", dpi=150); plt.close(fig)
 
     # 2. Error by horizon
@@ -111,8 +119,8 @@ def make_charts(fc, by_model, by_h, curves, imp):
     for mname, g in by_h.groupby("model"):
         ax.plot(g["h"], g["wape"] * 100, marker="o", color=COLORS[mname], label=g["model_name"].iat[0])
     ax.set_xticks([1, 2, 3, 4]); ax.set_xlabel("Weeks ahead"); ax.set_ylabel("WAPE (%)")
-    ax.set_title("Forecast error by how far ahead we forecast")
-    ax.legend(frameon=False, fontsize=9)
+    ax.set_title("LightGBM's lead over simple methods widens the further ahead we forecast", fontsize=11, loc="left")
+    ax.legend(frameon=False, fontsize=9, loc="upper left", bbox_to_anchor=(1.01, 1))
     fig.tight_layout(); fig.savefig(CHARTS / "accuracy_by_horizon.png", dpi=150); plt.close(fig)
 
     # 3. Total demand vs 1-week-ahead forecasts
@@ -124,7 +132,7 @@ def make_charts(fc, by_model, by_h, curves, imp):
         g = h1[h1["model"] == mname]
         ax.plot(g["week"], g["forecast"], color=COLORS[mname], lw=1.8, ls="--", label=backtest.MODEL_NAMES[mname])
     ax.set_ylabel("Units per week (200 products)")
-    ax.set_title("1-week-ahead forecasts vs actual demand, Sep-Nov 2011")
+    ax.set_title("The moving average lags the holiday ramp; last year's pattern overshoots it", fontsize=11, loc="left")
     ax.legend(frameon=False, fontsize=9); fig.autofmt_xdate()
     fig.tight_layout(); fig.savefig(CHARTS / "forecast_vs_actual.png", dpi=150); plt.close(fig)
 
@@ -136,15 +144,15 @@ def make_charts(fc, by_model, by_h, curves, imp):
                 color=COLORS[mname], label=g["model_name"].iat[0])
     ax.set_xlabel("Average stock held (GBP thousands)")
     ax.set_ylabel("Fill rate (% of demand met)")
-    ax.set_title("Stock needed for each fill rate, by forecasting method\n(further left = same service with less stock)")
+    ax.set_title("At every fill rate, LightGBM forecasts need 16-22% less stock than a moving average", fontsize=11, loc="left")
     ax.legend(frameon=False, fontsize=9, loc="lower right")
     fig.tight_layout(); fig.savefig(CHARTS / "inventory_tradeoff.png", dpi=150); plt.close(fig)
 
     # 5. Feature importance
     fig, ax = plt.subplots(figsize=(7, 5))
     top = imp.sort_values("importance").tail(10)
-    ax.barh(top["feature"], top["importance"] / top["importance"].sum() * 100, color=COLORS["gbm"])
-    ax.set_xlabel("Share of model gain (%)"); ax.set_title("What drives the LightGBM forecast")
+    ax.barh(top["feature"].map(FEATURE_LABELS).fillna(top["feature"]), top["importance"] / top["importance"].sum() * 100, color=COLORS["gbm"])
+    ax.set_xlabel("Share of model gain (%)"); ax.set_title("Seasonality drives the forecast: week of year and last year's sales\nexplain ~46% of the model", fontsize=11, loc="left")
     fig.tight_layout(); fig.savefig(CHARTS / "feature_importance.png", dpi=150); plt.close(fig)
 
 
